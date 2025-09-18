@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <title>StepBeyond • Connexion / Inscription</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- On réutilise ton CSS global -->
+    <link href="/assets/css/base.css" rel="stylesheet">
+    <style>
+        .auth-wrap {
+            max-width: 840px;
+            margin: 40px auto;
+            padding: 0 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 16px
+        }
+
+        .brand-head img {
+            height: 200px
+        }
+
+        .panels {
+            display: grid;
+            gap: 16px;
+        }
+
+        @media(min-width:860px) {
+            .panels {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: rgba(50, 50, 93, 0.25) 0px 13px 27px -5px, rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
+        }
+
+        .muted {
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 6px
+        }
+
+        .switch {
+            text-align: center;
+            margin-top: 10px
+        }
+
+        .hidden {
+            display: none
+        }
+
+        .kpis {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px
+        }
+
+        .chip {
+            background: #f3f4f6;
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            border-radius: 999px
+        }
+
+        .btn.full {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .help {
+            font-size: 12px;
+            color: #6b7280
+        }
+    </style>
+    <script>
+        function showForm(id) {
+            document.getElementById('login-panel').classList.add('hidden');
+            document.getElementById('register-panel').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function computeBMIandTarget() {
+            const h = parseFloat(document.getElementById('height_cm')?.value || 0);
+            const w = parseFloat(document.getElementById('weight_kg')?.value || 0);
+            const mobility = document.getElementById('mobility_mode')?.value || 'wheelchair_manual';
+            const level = document.getElementById('level')?.value || 'beginner';
+
+            // BMI
+            let bmiTxt = '—';
+            if (h >= 100 && w >= 20) {
+                const m = h / 100.0;
+                const bmi = (w / (m * m));
+                bmiTxt = (Math.round(bmi * 10) / 10).toFixed(1);
+            }
+
+            // Session target (doit matcher le backend)
+            let base = (level === 'beginner') ? 12 : (level === 'intermediate') ? 18 : 22;
+            if (mobility.startsWith('wheelchair')) base += 2;
+            if (mobility === 'crutches') base -= 1;
+            const target = Math.max(8, Math.min(30, base));
+
+            document.getElementById('bmi_val').textContent = bmiTxt;
+            document.getElementById('target_val').textContent = target + ' min';
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            ['height_cm', 'weight_kg', 'mobility_mode', 'level'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', computeBMIandTarget);
+                if (el) el.addEventListener('change', computeBMIandTarget);
+            });
+            computeBMIandTarget();
+        });
+    </script>
+</head>
+
+<body>
+    <div class="auth-wrap">
+        <div class="brand-head">
+            <img class="logo-top" src="/assets/media/StepBeyond-rect-nobg.png" alt="StepBeyond">
+        </div>
+
+        <div class="panels">
+            <!-- LOGIN -->
+            <section id="login-panel" class="panel">
+                <h2>Connexion</h2>
+                <form method="post" action="/login">
+                    <label>Email</label>
+                    <input type="email" name="email" required>
+                    <label>Mot de passe</label>
+                    <input type="password" name="password" required minlength="6">
+                    <button class="btn full" type="submit">Se connecter</button>
+                </form>
+                <div class="switch">Pas de compte ?
+                    <a href="javascript:void(0)" onclick="showForm('register-panel')">Créer un compte</a>
+                </div>
+            </section>
+
+            <!-- REGISTER + QUESTIONNAIRE -->
+            <section id="register-panel" class="panel hidden">
+                <h2>Inscription</h2>
+                <form method="post" action="/register">
+                    <div class="grid two">
+                        <div>
+                            <label>Pseudo (public)</label>
+                            <input type="text" name="display_name" required minlength="3" maxlength="24"
+                                pattern="[A-Za-z0-9_\-\. ]{3,24}" title="3–24 caractères, lettres/chiffres/_-. espace">
+                        </div>
+                        <div>
+                            <label>Prénom</label>
+                            <input type="text" name="first_name" maxlength="40">
+                        </div>
+                        <div>
+                            <label>Nom</label>
+                            <input type="text" name="last_name" maxlength="40">
+                        </div>
+                        <div>
+                            <label>Année de naissance</label>
+                            <input type="number" name="birth_year" min="1900" max="2025" placeholder="1999">
+                        </div>
+                        <div>
+                            <label>Email</label>
+                            <input type="email" name="email" required>
+                        </div>
+                        <div>
+                            <label>Mot de passe <span class="help">(min 6)</span></label>
+                            <input type="password" name="password" minlength="6" required>
+                        </div>
+
+                        <div>
+                            <label>Taille (cm)</label>
+                            <input type="number" id="height_cm" name="height_cm" min="100" max="250" required>
+                        </div>
+                        <div>
+                            <label>Poids (kg)</label>
+                            <input type="number" id="weight_kg" name="weight_kg" step="0.1" min="20" max="400" required>
+                        </div>
+                    </div>
+
+                    <label>Mode de mobilité</label>
+                    <select id="mobility_mode" name="mobility_mode" required>
+                        <option value="wheelchair_manual">Fauteuil manuel</option>
+                        <option value="wheelchair_electric">Fauteuil électrique</option>
+                        <option value="crutches">Béquilles</option>
+                        <option value="limited_standing">Debout limitée</option>
+                    </select>
+
+                    <label>Niveau</label>
+                    <select id="level" name="level" required>
+                        <option value="beginner">Débutant</option>
+                        <option value="intermediate">Intermédiaire</option>
+                        <option value="advanced">Avancé</option>
+                    </select>
+
+                    <label>Objectifs</label>
+                    <div class="checks row">
+                        <label><input type="checkbox" name="goals" value="endurance"> Endurance</label>
+                        <label><input type="checkbox" name="goals" value="upper_body_strength"> Force haut du
+                            corps</label>
+                        <label><input type="checkbox" name="goals" value="mobility_flexibility"> Mobilité &
+                            souplesse</label>
+                        <label><input type="checkbox" name="goals" value="recovery_relax"> Récupération /
+                            relaxation</label>
+                    </div>
+
+                    <label><input type="checkbox" name="shoulder_pain"> Douleur d’épaule actuelle</label>
+                    <label><input type="checkbox" name="consent" required> J’accepte la politique de confidentialité et
+                        l’usage de mes données pour le suivi.</label>
+
+                    <div class="kpis">
+                        <div class="chip">IMC : <b id="bmi_val">—</b></div>
+                        <div class="chip">Objectif / séance : <b id="target_val">—</b></div>
+                    </div>
+
+                    <button class="btn full" type="submit" style="margin-top:12px;">Créer mon compte</button>
+                </form>
+
+                <div class="muted">Ces paramètres servent à personnaliser tes recommandations et ton suivi d’activité.
+                </div>
+                <div class="switch">Déjà un compte ?
+                    <a href="javascript:void(0)" onclick="showForm('login-panel')">Se connecter</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</body>
+
+</html>

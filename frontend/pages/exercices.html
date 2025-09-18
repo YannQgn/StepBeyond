@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Exercices • StepBeyond{% endblock %}
+{% block content %}
+<h1>Exercices adaptés</h1>
+<div class="grid two">
+  {% for it in items %}
+  <div class="card">
+    <h3>{{ it.title }}</h3>
+    <p>Durée {{ it.duration }} min • Intensité {{ it.intensity }} • {{ it.target }}</p>
+    <div class="row">
+      <a class="btn small" href="{{ url_for('coach_video') }}">Démarrer</a>
+      <button class="btn small secondary" onclick="fb('{{ it.title }}','ok')">Parfait</button>
+      <button class="btn small" onclick="fb('{{ it.title }}','hard')">Trop dur</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<script>
+function fb(title, val){
+  // feedback local (tu pourras POST plus tard à /api/feedback)
+  console.log("feedback", title, val);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+<header class="topbar">
+    <div class="brand">
+        <img class="logo-header" src="{{ url_for('static', filename='media/StepBeyond-rect-nobg.png') }}"
+            alt="StepBeyond">
+    </div>
+    <nav>
+        {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('track') }}">Suivi</a>
+        <a href="{{ url_for('exercises') }}">Exercices</a>
+        <a href="{{ url_for('journal') }}">Journal</a>
+        <a href="{{ url_for('assistant') }}">Assistant</a>
+        <a href="{{ url_for('coach_video') }}">Coach vidéo</a>
+        <a class="pill" href="{{ url_for('logout_post') }}">Déconnexion</a>
+        {% else %}
+        <a class="pill" href="{{ url_for('connect_get') }}">Connexion</a>
+        {% endif %}
+    </nav>
+
+</header>

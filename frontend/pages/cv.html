@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Coach vidéo (beta) • StepBeyond{% endblock %}
+{% block content %}
+<h1>Coach vidéo (beta)</h1>
+
+<div class="card">
+  <h3>Élévations latérales — assis</h3>
+  <p>Place-toi dans le cadre, lève le bras droit latéralement jusqu’à l’épaule. Le compteur s’incrémente à chaque répétition complète.</p>
+  <div class="row" style="gap:8px;margin:8px 0">
+    <button class="btn" onclick="start('lateral')">Démarrer</button>
+    <button class="btn secondary" onclick="stop('lateral')">Arrêter</button>
+  </div>
+  <img id="lateralFeed" style="max-width:100%;border:1px solid #e5e7eb;border-radius:12px" alt="Flux caméra">
+</div>
+
+<div class="card">
+  <h3>Dribble (démo)</h3>
+  <p>Compteur simple basé sur le mouvement vertical du poignet.</p>
+  <div class="row" style="gap:8px;margin:8px 0">
+    <button class="btn" onclick="start('dribble')">Démarrer</button>
+    <button class="btn secondary" onclick="stop('dribble')">Arrêter</button>
+  </div>
+  <img id="dribbleFeed" style="max-width:100%;border:1px solid #e5e7eb;border-radius:12px" alt="Flux caméra">
+</div>
+
+<script>
+const BACKEND = "http://127.0.0.1:8000";
+function start(kind){
+  const el = document.getElementById(kind === 'lateral' ? 'lateralFeed' : 'dribbleFeed');
+  el.src = BACKEND + (kind==='lateral' ? '/cv/lateral-raise/stream' : '/cv/dribble/stream');
+}
+async function stop(kind){
+  const el = document.getElementById(kind === 'lateral' ? 'lateralFeed' : 'dribbleFeed');
+  el.src = "";
+  await fetch(BACKEND + (kind==='lateral' ? '/cv/lateral-raise/stop' : '/cv/dribble/stop'), {method:'POST'});
+}
+</script>
+{% endblock %}

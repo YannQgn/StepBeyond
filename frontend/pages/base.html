@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}StepBeyond{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="{{ url_for('static', filename='css/base.css') }}" rel="stylesheet">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='media/StepBeyond-small-nobg.png') }}"
+        type="image/x-icon">
+</head>
+
+<body>
+    {% include "_header.html" %}
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat,msg in messages %}
+        <div class="flash {{cat}}">{{ msg }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    {% include "_footer.html" %}
+</body>
+
+</html>

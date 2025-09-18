@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Suivi • StepBeyond{% endblock %}
+{% block content %}
+<h1>Suivi d’activité</h1>
+
+<div class="card">
+  <h3>Analyse fichier capteurs (démo)</h3>
+  <p>Charge un CSV (accélération/gyro) pour une analyse locale (prévisualisation, pas d’IA ici).</p>
+  <input type="file" id="csvFile" accept=".csv">
+  <pre id="preview" style="max-height:200px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px;margin-top:10px"></pre>
+  <div class="row">
+    <a class="btn" href="{{ url_for('coach_video') }}">Coach vidéo</a>
+  </div>
+</div>
+
+<script>
+document.getElementById('csvFile').addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const lines = r.result.split(/\r?\n/).slice(0,20).join("\n");
+    document.getElementById('preview').textContent = lines || "(vide)";
+  };
+  r.readAsText(f);
+});
+</script>
+{% endblock %}

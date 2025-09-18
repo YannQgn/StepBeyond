@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Assistant • StepBeyond{% endblock %}
+
+{% block content %}
+<style>
+    .chat-wrap {
+        max-width: 880px;
+        margin: 0 auto
+    }
+
+    .chat-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden
+    }
+
+    .chat-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        justify-content: center;
+    }
+
+    .chat-head img {
+        height: 100px;
+    }
+
+    .chat-body {
+        height: 60vh;
+        overflow: auto;
+        padding: 16px;
+        background: #f9fafb
+    }
+
+    .msg {
+        max-width: 75%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        margin: 8px 0;
+        white-space: pre-wrap;
+        word-wrap: break-word
+    }
+
+    .msg.user {
+        background: #111827;
+        color: #fff;
+        border-bottom-right-radius: 4px;
+        margin-left: auto
+    }
+
+    .msg.bot {
+        background: #e9fff3;
+        border: 1px solid #bbf5d3;
+        color: #053c27;
+        border-bottom-left-radius: 4px
+    }
+
+    .msg.sys {
+        background: #eef2f7;
+        border: 1px solid var(--border);
+        color: #374151;
+    }
+
+    .chat-input {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+        padding: 12px;
+        border-top: 1px solid var(--border);
+        background: #fff
+    }
+
+    .chat-input textarea {
+        flex: 1;
+        resize: none;
+        min-height: 42px;
+        max-height: 140px;
+        border-radius: 10px;
+        padding: 10px
+    }
+
+    .chat-input .btn {
+        white-space: nowrap
+    }
+
+    .suggest {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 8px 0 0
+    }
+
+    .chip {
+        background: #f3f4f6;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 10px;
+        cursor: pointer
+    }
+
+    .chip:hover {
+        background: #e5e7eb
+    }
+</style>
+
+<div class="chat-wrap">
+    <div class="chat-card">
+        <div class="chat-head">
+            <img src="{{ url_for('static', filename='media/StepBeyondAssistant-nobg.png') }}" alt="">
+        </div>
+
+        <div id="chatBody" class="chat-body">
+            <div class="msg sys">Pose-moi une question, ou choisis une suggestion ci-dessous.</div>
+        </div>
+
+        <div class="chat-input">
+            <textarea id="chatInput"
+                placeholder="Écris ici… (Entrée pour envoyer, Shift+Entrée = retour à la ligne)"></textarea>
+            <button id="sendBtn" class="btn">Envoyer</button>
+        </div>
+    </div>
+
+    <div class="suggest">
+        <span class="chip" data-say="Propose 3 exercices assis (8–10 min) adaptés fauteuil manuel.">Exos assis (10
+            min)</span>
+        <span class="chip" data-say="J’ai fatigue 7/10 et douleur 5/10 : séance très douce ?">Séance douce</span>
+        <span class="chip" data-say="Explique la respiration 4-4-6 en 3 étapes simples.">Respiration 4-4-6</span>
+        <span class="chip" data-say="Plan d’échauffement haut du corps (fauteuil), 5 minutes.">Échauffement 5 min</span>
+    </div>
+</div>
+
+<script>
+    const chatBody = document.getElementById('chatBody');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Thread ID simple (persiste dans tab)
+    const threadKey = 'sb_thread_id';
+    let threadId = sessionStorage.getItem(threadKey);
+    if (!threadId) { threadId = Math.random().toString(36).slice(2); sessionStorage.setItem(threadKey, threadId); }
+
+    function appendMessage(text, role) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + role;
+        // sécurité XSS : innerText (ou textContent) => pas d'HTML interprété
+        div.innerText = text;
+        chatBody.appendChild(div);
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function setSending(sending) {
+        chatInput.disabled = sending;
+        sendBtn.disabled = sending;
+        sendBtn.textContent = sending ? '…' : 'Envoyer';
+    }
+
+    async function sendMessage(msg) {
+        if (!msg.trim()) return;
+        appendMessage(msg, 'user');
+        setSending(true);
+
+        try {
+            const payload = {
+                thread_id: threadId,
+                message: msg,
+                // optionnel: passez du contexte si utile à ton collègue (ex: user_id, profil)
+                // user_id: "{{ session.get('user_id') or '' }}",
+                // context: { mobility_mode: "wheelchair_manual" }
+            };
+            const res = await fetch("{{ url_for('chat_proxy') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok && (data.reply || data.text || data.message)) {
+                appendMessage(data.reply || data.text || data.message, 'bot');
+            } else {
+                appendMessage("Désolé, une erreur est survenue.", 'sys');
+                console.error(data);
+            }
+        } catch (err) {
+            appendMessage("Impossible de contacter l’assistant.", 'sys');
+            console.error(err);
+        } finally {
+            setSending(false);
+        }
+    }
+
+    // Envoi: bouton
+    sendBtn.addEventListener('click', () => {
+        const msg = chatInput.value;
+        chatInput.value = '';
+        sendMessage(msg);
+    });
+
+    // Envoi: Entrée (Shift+Entrée = newline)
+    chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const msg = chatInput.value;
+            chatInput.value = '';
+            sendMessage(msg);
+        }
+    });
+
+    // Suggestions
+    document.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            const text = chip.getAttribute('data-say') || chip.textContent;
+            sendMessage(text);
+        });
+    });
+</script>
+{% endblock %}

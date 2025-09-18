@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Activation • StepBeyond{% endblock %}
+{% block content %}
+<div class="card">
+    {% if status == "ok" %}
+    <h2>Compte activé 🎉</h2>
+    <p>Tu peux maintenant te connecter.</p>
+    <a class="btn" href="{{ url_for('connect_get') }}">Aller à la connexion</a>
+    {% elif status == "expired" %}
+    <h2>Lien expiré</h2>
+    <p>Demande un nouvel email d’activation.</p>
+    {% elif status == "invalid" %}
+    <h2>Lien invalide</h2>
+    <p>Vérifie l’URL ou recommence l’inscription.</p>
+    {% else %}
+    <h2>Activation</h2>
+    <p>Statut : {{ status or "indisponible" }}</p>
+    {% endif %}
+</div>
+{% endblock %}
